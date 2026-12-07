@@ -21,8 +21,12 @@ import {
   updateTeamMember,
   deleteTeamMember,
 } from "../controllers/cmsController.js";
+import { adminLogin, requireAdmin } from "../middleware/adminAuth.js";
 
 const router = Router();
+
+router.post("/admin/login", adminLogin);
+router.use((req, res, next) => (req.method === "GET" ? next() : requireAdmin(req, res, next)));
 
 router.get("/blogs", listBlogs);
 router.post("/blogs", createBlog);

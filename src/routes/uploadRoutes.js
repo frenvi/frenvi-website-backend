@@ -23,7 +23,11 @@ const upload = multer({
   },
 });
 
+import { requireAdmin } from "../middleware/adminAuth.js";
+
 const router = Router();
+
+router.use(requireAdmin);
 
 router.post("/", upload.single("image"), (req, res) => {
   if (!req.file) return res.status(400).json({ error: "No file uploaded" });
