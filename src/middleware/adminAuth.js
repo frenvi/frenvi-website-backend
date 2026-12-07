@@ -1,7 +1,7 @@
 import crypto from "crypto";
 
-const ADMIN_USER = process.env.ADMIN_USERNAME || "admin";
-const ADMIN_PASS = process.env.ADMIN_PASSWORD || "admin123";
+const ADMIN_USER = process.env.ADMIN_USERNAME;
+const ADMIN_PASS = process.env.ADMIN_PASSWORD;
 const SECRET = process.env.ADMIN_SECRET || `${ADMIN_USER}:${ADMIN_PASS}:frenvi-admin`;
 const TOKEN_TTL = 12 * 60 * 60 * 1000; // 12 hours
 
@@ -12,6 +12,9 @@ const sign = (payload) =>
   crypto.createHmac("sha256", SECRET).update(payload).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 export const adminLogin = (req, res) => {
+  if (!ADMIN_USER || !ADMIN_PASS) {
+    return res.status(500).json({ error: "Admin credentials not configured" });
+  }
   const { username, password } = req.body || {};
   if (username !== ADMIN_USER || password !== ADMIN_PASS) {
     return res.status(401).json({ error: "Invalid username or password" });
