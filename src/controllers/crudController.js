@@ -31,16 +31,23 @@ const storeFor = (key) => {
 
 const isDb = () => mongoose.connection.readyState === 1;
 
+const flagCol = () => mongoose.connection.db.collection("seedflags");
+const isSeeded = async (key) => !!(await flagCol().findOne({ _id: `__seeded__:${key}` }));
+const markSeeded = (key) => flagCol().updateOne({ _id: `__seeded__:${key}` }, { $set: { done: true } }, { upsert: true });
+
 const sortDocs = (docs) =>
   docs.slice().sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || new Date(b.createdAt) - new Date(a.createdAt));
 
 export const listItems = async (Model, memoryKey, seed = []) => {
   if (isDb()) {
     const docs = await Model.find().sort({ order: 1, createdAt: -1 });
-    if (docs.length === 0 && seed.length) {
-      await Model.insertMany(seed);
+    const seedKey = `__seeded__:${memoryKey}`;
+    if (docs.length === 0 && seed.length && !(await isSeeded(memoryKey))) {
+      await Model.insertMany(seed.map((item, i) => ({ ...item, order: item.order ?? i })));
+      await markSeeded(memoryKey);
       return Model.find().sort({ order: 1, createdAt: -1 });
     }
+    if (docs.length && !(await isSeeded(memoryKey))) await markSeeded(memoryKey);
     return docs;
   }
   const store = storeFor(memoryKey);

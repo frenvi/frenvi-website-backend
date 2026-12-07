@@ -1,0 +1,12 @@
+import mongoose from "mongoose";
+import dotenv from "dotenv";
+dotenv.config();
+await mongoose.connect(process.env.MONGO_URI);
+const keys = ["blogs","tutorials","features","team-members","categories-blog","categories-tutorial","categories-feature","categories-team","categories-all"];
+const col = mongoose.connection.db.collection("seedflags");
+for (const k of keys) await col.updateOne({ _id: `__seeded__:${k}` }, { $set: { done: true } }, { upsert: true });
+console.log("flags set:", keys.length);
+const counts = {};
+for (const c of ["blogposts","tutorialitems","featureitems","teammembers","categories"]) counts[c] = await mongoose.connection.db.collection(c).countDocuments();
+console.log(counts);
+await mongoose.disconnect();
