@@ -13,10 +13,25 @@ dotenv.config();
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-const allowedOrigins = (process.env.CLIENT_URL || "http://localhost:5173")
-  .split(",")
-  .map((o) => o.trim())
-  .filter(Boolean);
+const DEFAULT_ORIGINS = [
+  "https://frenvi.co",
+  "https://www.frenvi.co",
+  "https://new.frenvi.co",
+  "https://admin.frenvi.co",
+  "https://frenvi-website-frontend.vercel.app",
+  "https://frenvi-website-admin.vercel.app",
+  "http://localhost:5173",
+  "http://admin.localhost:5174",
+];
+
+const allowedOrigins = [
+  ...new Set(
+    `${DEFAULT_ORIGINS.join(",")},${process.env.CLIENT_URL || ""}`
+      .split(",")
+      .map((o) => o.trim())
+      .filter(Boolean)
+  ),
+];
 
 app.use(
   cors({
