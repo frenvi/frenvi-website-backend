@@ -1,25 +1,27 @@
 import crypto from "crypto";
 
-const ADMIN_USER = process.env.ADMIN_USERNAME;
-const ADMIN_PASS = process.env.ADMIN_PASSWORD;
-const SECRET = process.env.ADMIN_SECRET || `${ADMIN_USER}:${ADMIN_PASS}:frenvi-admin`;
-const TOKEN_TTL = 12 * 60 * 60 * 1000; // 12 hours
-
 const b64url = (buf) =>
   Buffer.from(buf).toString("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
+const secret = () =>
+  process.env.ADMIN_SECRET || `${process.env.ADMIN_USERNAME}:${process.env.ADMIN_PASSWORD}:frenvi-admin`;
+
 const sign = (payload) =>
-  crypto.createHmac("sha256", SECRET).update(payload).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  crypto.createHmac("sha256", secret()).update(payload).digest("base64").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+
+const TOKEN_TTL = 12 * 60 * 60 * 1000; // 12 hours
 
 export const adminLogin = (req, res) => {
-  if (!ADMIN_USER || !ADMIN_PASS) {
+  const adminUser = process.env.ADMIN_USERNAME;
+  const adminPass = process.env.ADMIN_PASSWORD;
+  if (!adminUser || !adminPass) {
     return res.status(500).json({ error: "Admin credentials not configured" });
   }
   const { username, password } = req.body || {};
-  if (username !== ADMIN_USER || password !== ADMIN_PASS) {
+  if (username !== adminUser || password !== adminPass) {
     return res.status(401).json({ error: "Invalid username or password" });
   }
-  const payload = b64url(JSON.stringify({ u: ADMIN_USER, exp: Date.now() + TOKEN_TTL }));
+  const payload = b64url(JSON.stringify({ u: adminUser, exp: Date.now() + TOKEN_TTL }));
   res.json({ token: `${payload}.${sign(payload)}` });
 };
 
